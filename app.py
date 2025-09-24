@@ -1,3 +1,4 @@
+
 import sys
 import random
 import datetime
@@ -213,5 +214,3 @@ if __name__ == '__main__':
             print("Database initialized with sample words.")
     else:
         app.run(debug=True)
-
-
