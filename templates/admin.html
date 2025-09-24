@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2>Admin Dashboard</h2>
+
+  <h3>Daily Report</h3>
+  <form method="post">
+    <input type="date" name="report_date" required>
+    <button type="submit">Get Daily Report</button>
+  </form>
+  <ul>
+    {% for label, value in daily_report %}
+      <li>{{ label }}: {{ value }}</li>
+    {% endfor %}
+  </ul>
+
+  <h3>User Report</h3>
+  <form method="post">
+    <input type="text" name="report_user" placeholder="Username" required>
+    <button type="submit">Get User Report</button>
+  </form>
+  <table border="1">
+    <tr><th>Date</th><th>Target</th><th>Guess</th><th>Correct?</th></tr>
+    {% for date, target, guess, correct in user_report %}
+      <tr>
+        <td>{{ date }}</td>
+        <td>{{ target }}</td>
+        <td>{{ guess }}</td>
+        <td>{{ "Yes" if correct else "No" }}</td>
+      </tr>
+    {% endfor %}
+  </table>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2>Guess the Word</h2>
+  <form method="post">
+    <input type="text" name="guess" maxlength="5" required>
+    <button type="submit">Submit Guess</button>
+  </form>
+
+  <div class="guesses">
+    {% for guess, result in guesses %}
+      <div class="guess">
+        {% for letter, color in zip(guess, result) %}
+          <span class="{{ color }}">{{ letter }}</span>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}
