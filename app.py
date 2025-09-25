@@ -33,14 +33,18 @@ class GameHistory(db.Model):
     correct = db.Column(db.Boolean)
 
 # ----------------- Helpers -----------------
+SAMPLE_WORDS = [
+    "APPLE","GRAPE","MANGO","PEACH","LEMON","BERRY","OLIVE","CHILI",
+    "ONION","GUAVA","DATES","PLUMS","MELON","LYCHE","COCON","BEANS",
+    "FIGGS","RAISE","PEARS","WHEAT"
+]
+
 def seed_words():
-    words = ["APPLE","GRAPE","MANGO","PEACH","LEMON","BERRY","OLIVE","CHILI",
-             "ONION","GUAVA","DATES","PLUMS","MELON","LYCHE","COCON","BEANS",
-             "FIGGS","RAISE","PEARS","WHEAT"]
-    for w in words:
+    for w in SAMPLE_WORDS:
         if not Word.query.filter_by(word=w).first():
             db.session.add(Word(word=w))
     db.session.commit()
+
 
 def evaluate_guess(target, guess):
     result = ["grey"] * 5
@@ -122,6 +126,7 @@ def play():
     user = User.query.get(session["user_id"])
     today = str(datetime.date.today())
 
+    # Reset daily play limit
     if user.last_play_date != today:
         user.last_play_date = today
         user.words_played_today = 0
@@ -131,43 +136,54 @@ def play():
         flash("You can only play 3 games per day.")
         return redirect(url_for("index"))
 
+    # Start a new game if no target word is set
+    if "target_word" not in session:
+        session["target_word"] = random.choice([w.word for w in Word.query.all()])
+        session["guesses"] = []
+
+    target = session["target_word"]
+
     if request.method == "POST":
         guess = request.form["guess"].upper()
-        target = session.get("target_word")
-
-        if not target:
-            target = random.choice([w.word for w in Word.query.all()])
-            session["target_word"] = target
-            session["guesses"] = []
 
         if len(guess) != 5 or not guess.isalpha():
             flash("Please enter a valid 5-letter word (uppercase).")
             return redirect(url_for("play"))
 
+        # Evaluate the guess
         result = evaluate_guess(target, guess)
-        session["guesses"].append((guess, result))
+        guesses = session.get("guesses", [])
+        guesses.append((guess, result))
+        session["guesses"] = guesses
 
-        game_record = GameHistory(user_id=user.id, target_word=target,
-                                  guessed_word=guess, date=today,
-                                  correct=(guess == target))
+        # Save guess in DB
+        game_record = GameHistory(
+            user_id=user.id,
+            target_word=target,
+            guessed_word=guess,
+            date=today,
+            correct=(guess == target)
+        )
         db.session.add(game_record)
         db.session.commit()
 
+        # If guessed correctly
         if guess == target:
             user.words_played_today += 1
             db.session.commit()
             flash("🎉 Congratulations! You guessed it right.")
             session.pop("target_word", None)
             session.pop("guesses", None)
-            return redirect(url_for("play"))
+            return render_template("result.html", success=True, word=target)
 
+        # If 5 guesses used
         if len(session["guesses"]) >= 5:
-            flash(f"❌ Better luck next time! Word was {target}.")
+            flash(f"❌ Better luck next time! The word was {target}.")
             user.words_played_today += 1
             db.session.commit()
             session.pop("target_word", None)
             session.pop("guesses", None)
-            return redirect(url_for("play"))
+            return render_template("result.html", success=False, word=target)
 
     guesses = session.get("guesses", [])
     return render_template("play.html", guesses=guesses, zip=zip)
@@ -201,16 +217,8 @@ def admin():
 if __name__ == '__main__':
     if len(sys.argv) > 1 and sys.argv[1] == 'initdb':
         with app.app_context():
-            db.create_all()  # creates all tables
-
-            # Add initial words
-            words = ["APPLE","GRAPE","MANGO","PEACH","LEMON","BERRY","OLIVE","CHILI",
-             "ONION","GUAVA","DATES","PLUMS","MELON","LYCHE","COCON","BEANS",
-             "FIGGS","RAISE","PEARS","WHEAT"]
-            for w in words:
-                if not Word.query.filter_by(word=w).first():
-                    db.session.add(Word(word=w))
-            db.session.commit()
+            db.create_all()
+            seed_words()
             print("Database initialized with sample words.")
     else:
         app.run(debug=True)

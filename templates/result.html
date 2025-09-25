@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Game Over</title>
+</head>
+<body>
+    {% if success %}
+        <h2 style="color: green;">🎉 Congratulations! You won!</h2>
+    {% else %}
+        <h2 style="color: red;">❌ Better luck next time!</h2>
+        <p>The correct word was <b>{{ word }}</b></p>
+    {% endif %}
+    <a href="{{ url_for('play') }}">Play Again</a>
+</body>
+</html>
